@@ -1,10 +1,13 @@
 {
-	"name": "vitest-axe",
-	"version": "1.0.0-pre.6",
-	"description": "Custom Vitest matcher for testing accessibility with aXe. Forked from jest-axe.",
+	"name": "@thumbsuck/vitest-axe",
+	"version": "1.0.0-pre.7",
+	"description": "Custom Vitest matcher for testing accessibility with aXe. Maintained fork of vitest-axe.",
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/chaance/vitest-axe.git"
+		"url": "git+https://github.com/Thumbsuck/vitest-axe.git"
+	},
+	"publishConfig": {
+		"access": "public"
 	},
 	"license": "MIT",
 	"author": "Chance Stricklad <hi@chance.dev>",
