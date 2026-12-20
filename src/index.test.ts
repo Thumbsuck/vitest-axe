@@ -123,4 +123,48 @@ describe("axe", () => {
 		expect(violation.id).toBe("link-name");
 		expect(violation.description).toBe("Ensure links have discernible text");
 	});
+
+	it("merges settings for the same rule instead of replacing the rules object", async () => {
+		const results = await linkNameAxe(failingExtendedHtmlExample, {
+			rules: { "image-alt": { enabled: false } },
+		});
+		expect(results.toolOptions.rules).toEqual({
+			"link-name": { enabled: false },
+			"image-alt": { enabled: false },
+		});
+	});
+
+	it("keeps the default when an additional option is undefined", async () => {
+		const results = await linkNameAxe(failingHtmlExample, {
+			rules: undefined,
+		});
+		expect(results.violations).toEqual([]);
+	});
+
+	it("does not mutate the caller's options objects", async () => {
+		// axe-core rewrites `runOnly` in place on the options it receives
+		const defaults = {
+			runOnly: { type: "rule" as const, value: ["link-name"] },
+		};
+		const additional = {
+			runOnly: { type: "rule" as const, value: ["image-alt"] },
+		};
+		const before = structuredClone({ defaults, additional });
+		// @ts-expect-error `value` is an alias axe-core accepts but does not type
+		const configuredAxe = configureAxe(defaults);
+		await configuredAxe(failingHtmlExample);
+		// @ts-expect-error
+		await configuredAxe(failingHtmlExample, additional);
+		expect({ defaults, additional }).toEqual(before);
+	});
+
+	it("replaces array options instead of merging them by index", async () => {
+		const configuredAxe = configureAxe({
+			runOnly: ["link-name", "image-alt"],
+		});
+		const results = await configuredAxe(failingExtendedHtmlExample, {
+			runOnly: ["link-name"],
+		});
+		expect(results.violations.map(({ id }) => id)).toEqual(["link-name"]);
+	});
 });

@@ -77,3 +77,29 @@ jobs:
 
       - name: Test
         run: pnpm test
+
+  test-jsdom:
+    name: Test jsdom ${{ matrix.jsdom }} 🧪
+    strategy:
+      matrix:
+        jsdom: [28, 31]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          run_install: true
+
+      - name: Install jsdom ${{ matrix.jsdom }}
+        run: pnpm add -D jsdom@${{ matrix.jsdom }}
+
+      - name: Test
+        run: pnpm test

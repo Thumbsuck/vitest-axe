@@ -1,5 +1,4 @@
 import type AxeCore from "axe-core";
-import { merge } from "lodash-es";
 import { isHTMLElement, isHTMLString } from "./utils";
 import { createRequire } from "node:module";
 
@@ -38,6 +37,28 @@ function mount(html: Element | string): [HTMLElement, () => void] {
 	}
 
 	throw new Error(`html parameter should be an HTML string or an HTML element`);
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+	return Object.prototype.toString.call(value) === "[object Object]";
+}
+
+/**
+ * Deep merges options into a new object. Nested objects are always copied,
+ * because axe-core mutates the options it receives. Arrays are replaced.
+ */
+function mergeOptions(...sources: object[]): Record<string, unknown> {
+	const result: Record<string, unknown> = {};
+	for (const source of sources) {
+		for (const [key, value] of Object.entries(source)) {
+			if (value === undefined) continue;
+			const current = result[key];
+			result[key] = isPlainObject(value)
+				? mergeOptions(isPlainObject(current) ? current : {}, value)
+				: value;
+		}
+	}
+	return result;
 }
 
 /**
@@ -91,8 +112,7 @@ function configureAxe(
 		additionalOptions: AxeCore.RunOptions = {},
 	): Promise<AxeCore.AxeResults> {
 		let [element, restore] = mount(html);
-		let options: AxeCore.RunOptions = merge(
-			{},
+		let options: AxeCore.RunOptions = mergeOptions(
 			runnerOptions,
 			additionalOptions,
 		);
