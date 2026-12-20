@@ -141,6 +141,12 @@ describe("axe", () => {
 		expect(results.violations).toEqual([]);
 	});
 
+	it("falls back to the defaults when additional options are null", async () => {
+		// @ts-expect-error plain JS callers can pass null
+		const results = await linkNameAxe(failingHtmlExample, null);
+		expect(results.violations).toEqual([]);
+	});
+
 	it("does not mutate the caller's options objects", async () => {
 		// axe-core rewrites `runOnly` in place on the options it receives
 		const defaults = {

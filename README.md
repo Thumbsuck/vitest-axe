@@ -81,11 +81,11 @@ it("should have no axe violations", async () => {
 
 ### With TypeScript
 
-If you [imported the `vitest/extend-expect` module](#import-thumbsuckvitest-axeextend-expect-module)
+If you [imported the `@thumbsuck/vitest-axe/extend-expect` module](#import-thumbsuckvitest-axeextend-expect-module)
 in your setup file, you should be good to go. Make sure your setup file is
 [included in your `tsconfig.json`](https://www.typescriptlang.org/tsconfig#include).
 
-If you do not import the `vitest/extend-expect` module, you will need to augment Vitest's `Assertion` and `AsymmetricMatchersContaining` interfaces.
+If you do not import the `@thumbsuck/vitest-axe/extend-expect` module, you will need to augment Vitest's `Assertion` and `AsymmetricMatchersContaining` interfaces.
 
 ```ts
 import "vitest";

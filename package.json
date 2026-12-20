@@ -1,6 +1,6 @@
 {
 	"name": "@thumbsuck/vitest-axe",
-	"version": "1.0.0-pre.7",
+	"version": "1.0.0-pre.8",
 	"description": "Custom Vitest matcher for testing accessibility with aXe. Maintained fork of vitest-axe.",
 	"repository": {
 		"type": "git",

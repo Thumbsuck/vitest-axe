@@ -47,9 +47,12 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
  * Deep merges options into a new object. Nested objects are always copied,
  * because axe-core mutates the options it receives. Arrays are replaced.
  */
-function mergeOptions(...sources: object[]): Record<string, unknown> {
+function mergeOptions(
+	...sources: Array<object | null | undefined>
+): Record<string, unknown> {
 	const result: Record<string, unknown> = {};
 	for (const source of sources) {
+		if (source == null) continue;
 		for (const [key, value] of Object.entries(source)) {
 			if (value === undefined) continue;
 			const current = result[key];
