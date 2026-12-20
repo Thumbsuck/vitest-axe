@@ -1,0 +1,42 @@
+# Red until Kevin (PR-Agent, kevin-thumbsuck app) has reviewed the PR, and while
+# Kevin's "Possible security concern" label is on it. Advisory: not a required check.
+name: Kevin gate
+
+on:
+  pull_request:
+    # Kevin adds a "Review effort" label with every review, so `labeled` re-runs
+    # this check once the review lands. Removing the security label re-runs it too.
+    types: [opened, reopened, synchronize, ready_for_review, labeled, unlabeled]
+
+permissions:
+  pull-requests: read
+  issues: read
+
+concurrency:
+  group: kevin-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  kevin-gate:
+    # Kevin skips drafts and bot PRs (Dependabot), so the gate does too.
+    if: github.event.pull_request.draft == false && github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/github-script@v9
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const comments = await github.paginate(github.rest.issues.listComments, {
+              ...context.repo, issue_number: pr.number, per_page: 100,
+            });
+            const reviewed = comments.some(c =>
+              c.user.login === 'kevin-thumbsuck[bot]' && c.body.includes('pr-agent:review'));
+            const flagged = pr.labels.some(l => l.name === 'Possible security concern');
+            if (!reviewed) {
+              core.setFailed('Kevin has not reviewed this PR yet. It reviews on open / ready-for-review; comment "/review" to ask again.');
+            } else if (flagged) {
+              core.setFailed('Kevin flagged a possible security concern. Read its review, then remove the "Possible security concern" label to clear this check.');
+            } else {
+              core.info('Kevin has reviewed this PR and raised no security concern.');
+            }
