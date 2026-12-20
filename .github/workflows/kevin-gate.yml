@@ -31,8 +31,12 @@ jobs:
               ...context.repo, issue_number: pr.number, per_page: 100,
             });
             const reviewed = comments.some(c =>
-              c.user.login === 'kevin-thumbsuck[bot]' && c.body.includes('pr-agent:review'));
-            const flagged = pr.labels.some(l => l.name === 'Possible security concern');
+              c.user?.login === 'kevin-thumbsuck[bot]' && c.body?.includes('pr-agent:review'));
+            // Read labels live: a re-run replays the old event payload.
+            const labels = await github.paginate(github.rest.issues.listLabelsOnIssue, {
+              ...context.repo, issue_number: pr.number, per_page: 100,
+            });
+            const flagged = labels.some(l => l.name === 'Possible security concern');
             if (!reviewed) {
               core.setFailed('Kevin has not reviewed this PR yet. It reviews on open / ready-for-review; comment "/review" to ask again.');
             } else if (flagged) {
