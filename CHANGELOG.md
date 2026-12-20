@@ -11,3 +11,4 @@
 - Fixed checks related to color contrast
 - Removed the `lodash-es` dependency
 - Array options passed to a configured `axe` (such as `runOnly`) now replace the configured defaults. Previously they were merged by index, so leftover default rules could still run.
+- Renamed to `@thumbsuck/vitest-axe` and maintained independently of the original `vitest-axe`. Update the package name in your imports.
