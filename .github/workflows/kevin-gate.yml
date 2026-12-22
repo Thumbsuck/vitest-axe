@@ -31,7 +31,7 @@ jobs:
               ...context.repo, issue_number: pr.number, per_page: 100,
             });
             const reviewed = comments.some(c =>
-              c.user?.login === 'kevin-thumbsuck[bot]' && c.body?.includes('pr-agent:review'));
+              c.user?.login === 'kevin-thumbsuck[bot]' && c.body?.includes('pr-agent:review:full'));
             // Read labels live: a re-run replays the old event payload.
             const labels = await github.paginate(github.rest.issues.listLabelsOnIssue, {
               ...context.repo, issue_number: pr.number, per_page: 100,
