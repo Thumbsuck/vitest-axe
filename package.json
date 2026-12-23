@@ -1,6 +1,6 @@
 {
 	"name": "@thumbsuck/vitest-axe",
-	"version": "1.0.0-pre.8",
+	"version": "1.0.0-pre.9",
 	"description": "Custom Vitest matcher for testing accessibility with aXe. Maintained fork of vitest-axe.",
 	"repository": {
 		"type": "git",
@@ -52,18 +52,18 @@
 		"chalk": "^5.4.1"
 	},
 	"devDependencies": {
-		"@chance/eslint": "^1.0.0-beta.7",
+		"@chance/eslint": "^1.1.0",
 		"@types/aria-query": "^5.0.4",
-		"@types/node": "^22.10.7",
+		"@types/node": "^22.20.8",
 		"cross-env": "^7.0.3",
-		"eslint": "^9.18.0",
+		"eslint": "^9.39.5",
 		"jest-serializer-ansi-escapes": "^4.0.0",
-		"jsdom": "^26.0.0",
-		"prettier": "^3.4.2",
-		"tsup": "^8.3.5",
-		"typescript": "^5.7.3",
-		"vite": "^6.0.11",
-		"vitest": "^3.0.4"
+		"jsdom": "^26.1.0",
+		"prettier": "^3.10.3",
+		"tsup": "^8.5.1",
+		"typescript": "^5.9.3",
+		"vite": "^6.4.6",
+		"vitest": "^3.2.7"
 	},
 	"peerDependencies": {
 		"vitest": ">=1"
