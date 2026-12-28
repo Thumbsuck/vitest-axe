@@ -13,8 +13,9 @@ trap 'rm -rf "$app"' EXIT
 cp "$here"/*.ts "$here/tsconfig.json" "$app"
 cd "$app"
 echo '{ "private": true, "type": "module" }' > package.json
-npm install --no-audit --no-fund -D ./*.tgz "vitest@$vitest" jsdom@26 typescript@5 @types/node@22
+# Not npm: npm 10, bundled with Node 22, crashes on `npm install vitest@4`.
+pnpm add -D ./*.tgz "vitest@$vitest" jsdom@26 typescript@5 @types/node@22
 
-npx vitest --version
-npx tsc
-npx vitest run
+pnpm exec vitest --version
+pnpm exec tsc
+pnpm exec vitest run
