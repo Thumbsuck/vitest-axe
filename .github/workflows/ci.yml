@@ -60,10 +60,6 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
         node-version: [18.x, 20.x, 22.x]
-        include:
-          # One only: GitHub often has no macOS runner free, which fails the job.
-          - os: macos-latest
-            node-version: 22.x
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout
