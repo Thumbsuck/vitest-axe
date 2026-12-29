@@ -14,4 +14,5 @@
 - The package can now be imported in Vitest browser mode. It no longer uses Node's `createRequire`.
 - Simultaneous `axe` calls are now queued. Previously the first could scan the second's markup and miss violations, while the second rejected with "Axe is already running".
 - `axe` now rejects when a custom reporter throws. Previously the promise never settled.
+- **Breaking:** `globalOptions` passed to `configureAxe` now apply only to the instance it returns. Previously they changed every instance, including the default `axe`. Import your configured instance wherever you need those options. Invalid `globalOptions` now reject when `axe` runs instead of throwing from `configureAxe`.
 - Renamed to `@thumbsuck/vitest-axe` and maintained independently of the original `vitest-axe`. Update the package name in your imports.
