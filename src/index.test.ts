@@ -173,4 +173,39 @@ describe("axe", () => {
 		});
 		expect(results.violations.map(({ id }) => id)).toEqual(["link-name"]);
 	});
+
+	it("queues simultaneous calls so each scans its own markup", async () => {
+		document.body.innerHTML = "<p>original</p>";
+		const [failing, good] = await Promise.all([
+			axe(failingHtmlExample),
+			axe(goodHtmlExample),
+		]);
+		expect(failing.violations.map(({ id }) => id)).toContain("link-name");
+		expect(good.violations).toEqual([]);
+		expect(document.body.innerHTML).toBe("<p>original</p>");
+	});
+
+	it("rejects and restores the document when a run fails, without blocking the next", async () => {
+		document.body.innerHTML = "<p>original</p>";
+		const failed = axe(goodHtmlExample, {
+			runOnly: { type: "rule", values: ["not-a-rule"] },
+		});
+		const next = axe(failingHtmlExample);
+		await expect(failed).rejects.toThrow("unknown rule `not-a-rule`");
+		expect((await next).violations.map(({ id }) => id)).toContain("link-name");
+		expect(document.body.innerHTML).toBe("<p>original</p>");
+	});
+
+	it("rejects when a custom reporter throws, without blocking the next run", async () => {
+		const brokenAxe = configureAxe({
+			globalOptions: {
+				reporter: () => {
+					throw new Error("broken reporter");
+				},
+			},
+		});
+		await expect(brokenAxe(goodHtmlExample)).rejects.toThrow("broken reporter");
+		configureAxe({ globalOptions: { reporter: "v1" } });
+		expect((await axe(goodHtmlExample)).violations).toEqual([]);
+	});
 });

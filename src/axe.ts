@@ -1,20 +1,32 @@
 import type AxeCore from "axe-core";
+// Default import: Node cannot see named exports on axe-core's CommonJS build.
+import axeCore from "axe-core";
 import { isHTMLElement, isHTMLString } from "./utils";
-import { createRequire } from "node:module";
 
-const require = createRequire(import.meta.url);
-// eslint-disable-next-line @typescript-eslint/consistent-type-imports
-const axeCore: typeof import("axe-core") = require("axe-core");
 const { configure, run } = axeCore;
 
 const AXE_RULES_COLOR = axeCore.getRules(["cat.color"]);
+
+// axe-core cannot run concurrently, and each run may replace the document body,
+// so every run waits for the previous one to settle.
+let lastRun: Promise<unknown> = Promise.resolve();
+
+function assertHTML(html: unknown): asserts html is HTMLElement | string {
+	if (isHTMLElement(html) || isHTMLString(html)) return;
+
+	if (typeof html === "string") {
+		throw new Error(`html parameter ("${html}") has no elements`);
+	}
+
+	throw new Error(`html parameter should be an HTML string or an HTML element`);
+}
 
 /**
  * Converts a HTML string or HTML element to a mounted HTML element.
  * @param html HTML element or a HTML string
  * @returns HTML element and a function to restore the document
  */
-function mount(html: Element | string): [HTMLElement, () => void] {
+function mount(html: HTMLElement | string): [HTMLElement, () => void] {
 	if (isHTMLElement(html)) {
 		if (document.body.contains(html)) {
 			return [html, () => undefined];
@@ -22,21 +34,13 @@ function mount(html: Element | string): [HTMLElement, () => void] {
 		html = html.outerHTML;
 	}
 
-	if (isHTMLString(html)) {
-		let originalHTML = document.body.innerHTML;
-		function restore() {
-			document.body.innerHTML = originalHTML;
-		}
-
-		document.body.innerHTML = html;
-		return [document.body, restore];
+	let originalHTML = document.body.innerHTML;
+	function restore() {
+		document.body.innerHTML = originalHTML;
 	}
 
-	if (typeof html === "string") {
-		throw new Error(`html parameter ("${html}") has no elements`);
-	}
-
-	throw new Error(`html parameter should be an HTML string or an HTML element`);
+	document.body.innerHTML = html;
+	return [document.body, restore];
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -114,19 +118,23 @@ function configureAxe(
 		html: Element | string,
 		additionalOptions: AxeCore.RunOptions = {},
 	): Promise<AxeCore.AxeResults> {
-		let [element, restore] = mount(html);
+		assertHTML(html);
 		let options: AxeCore.RunOptions = mergeOptions(
 			runnerOptions,
 			additionalOptions,
 		);
 
-		return new Promise<AxeCore.AxeResults>((resolve) => {
-			run(element, options, (err, results) => {
+		const result = lastRun.then(async () => {
+			const [element, restore] = mount(html);
+			try {
+				return await run(element, options);
+			} finally {
 				restore();
-				if (err) throw err;
-				resolve(results);
-			});
+			}
 		});
+		// A failed run must not block the ones queued after it.
+		lastRun = result.catch(() => undefined);
+		return result;
 	};
 }
 

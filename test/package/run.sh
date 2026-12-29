@@ -9,6 +9,12 @@ here="$(cd "$(dirname "$0")" && pwd)"
 app="$(mktemp -d)"
 trap 'rm -rf "$app"' EXIT
 
+# Node built-ins in the bundle break Vitest browser mode.
+if grep -nE 'from "(node:)?module"' "$here"/../../dist/*.js; then
+	echo "dist imports a Node built-in" >&2
+	exit 1
+fi
+
 (cd "$here/../.." && npm pack --silent --pack-destination "$app")
 cp "$here"/*.ts "$here/tsconfig.json" "$app"
 cd "$app"

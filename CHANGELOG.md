@@ -11,4 +11,7 @@
 - Fixed checks related to color contrast
 - Removed the `lodash-es` dependency
 - Array options passed to a configured `axe` (such as `runOnly`) now replace the configured defaults. Previously they were merged by index, so leftover default rules could still run.
+- The package can now be imported in Vitest browser mode. It no longer uses Node's `createRequire`.
+- Simultaneous `axe` calls are now queued. Previously the first could scan the second's markup and miss violations, while the second rejected with "Axe is already running".
+- `axe` now rejects when a custom reporter throws. Previously the promise never settled.
 - Renamed to `@thumbsuck/vitest-axe` and maintained independently of the original `vitest-axe`. Update the package name in your imports.
