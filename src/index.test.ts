@@ -205,7 +205,31 @@ describe("axe", () => {
 			},
 		});
 		await expect(brokenAxe(goodHtmlExample)).rejects.toThrow("broken reporter");
-		configureAxe({ globalOptions: { reporter: "v1" } });
+		expect((await axe(goodHtmlExample)).violations).toEqual([]);
+	});
+
+	it("keeps globalOptions to the instance they were given to", async () => {
+		const withoutLinkName = configureAxe({
+			globalOptions: { rules: [{ id: "link-name", enabled: false }] },
+		});
+		const ids = async (run: typeof axe) =>
+			(await run(failingHtmlExample)).violations.map(({ id }) => id);
+
+		expect(await ids(axe)).toContain("link-name");
+		expect(await Promise.all([ids(withoutLinkName), ids(axe)])).toEqual([
+			expect.not.arrayContaining(["link-name"]),
+			expect.arrayContaining(["link-name"]),
+		]);
+		expect(await ids(withoutLinkName)).not.toContain("link-name");
+	});
+
+	it("rejects invalid globalOptions every time, without affecting other instances", async () => {
+		const invalidAxe = configureAxe({
+			// @ts-expect-error a check needs an id
+			globalOptions: { checks: [{}] },
+		});
+		await expect(invalidAxe(goodHtmlExample)).rejects.toThrow("at least an id");
+		await expect(invalidAxe(goodHtmlExample)).rejects.toThrow("at least an id");
 		expect((await axe(goodHtmlExample)).violations).toEqual([]);
 	});
 });

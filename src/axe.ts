@@ -3,9 +3,30 @@ import type AxeCore from "axe-core";
 import axeCore from "axe-core";
 import { isHTMLElement, isHTMLString } from "./utils";
 
-const { configure, run } = axeCore;
+const { configure, reset, run } = axeCore;
 
-const AXE_RULES_COLOR = axeCore.getRules(["cat.color"]);
+// Color contrast checking doesnt work in a jsdom environment. So we need to
+// identify them and disable them by default.
+const DEFAULT_SPEC = {
+	rules: axeCore.getRules(["cat.color"]).map(({ ruleId: id }) => ({
+		id,
+		enabled: false,
+	})),
+} satisfies AxeCore.Spec;
+
+// axe-core's configuration is global, so it is swapped when a run needs a
+// different one. Instances without `globalOptions` share DEFAULT_SPEC.
+configure(DEFAULT_SPEC);
+let appliedSpec: AxeCore.Spec | undefined = DEFAULT_SPEC;
+
+function applySpec(spec: AxeCore.Spec) {
+	if (spec === appliedSpec) return;
+	// Stays unset if `configure` throws, so the next run starts from a reset.
+	appliedSpec = undefined;
+	reset();
+	configure(spec);
+	appliedSpec = spec;
+}
 
 // axe-core cannot run concurrently, and each run may replace the document body,
 // so every run waits for the previous one to settle.
@@ -73,7 +94,7 @@ function mergeOptions(
  * injects html to be tested
  *
  * @param options default options to use in all instances
- *   - `globalOptions`: Global axe-core configuration (See
+ *   - `globalOptions`: axe-core configuration for this instance only (See
  *     https://github.com/dequelabs/axe-core/blob/develop/doc/API.md#api-name-axeconfigure)
  *   - Any other property will be passed as the runner configuration (See
  *     https://github.com/dequelabs/axe-core/blob/develop/doc/API.md#options-parameter)
@@ -88,23 +109,14 @@ function configureAxe(
 	html: Element | string,
 	additionalOptions?: AxeCore.RunOptions,
 ) => Promise<AxeCore.AxeResults> {
-	let { globalOptions = {}, ...runnerOptions } = options;
+	let { globalOptions, ...runnerOptions } = options;
 
-	// Set the global configuration for axe-core
-	// https://github.com/dequelabs/axe-core/blob/develop/doc/API.md#api-name-axeconfigure
-	const { rules = [], ...otherGlobalOptions } = globalOptions;
-
-	// Color contrast checking doesnt work in a jsdom environment. So we need to
-	// identify them and disable them by default.
-	const defaultRules = AXE_RULES_COLOR.map(({ ruleId: id }) => ({
-		id,
-		enabled: false,
-	}));
-
-	configure({
-		rules: [...defaultRules, ...rules],
-		...otherGlobalOptions,
-	});
+	const spec: AxeCore.Spec = globalOptions
+		? {
+				...globalOptions,
+				rules: [...DEFAULT_SPEC.rules, ...(globalOptions.rules ?? [])],
+			}
+		: DEFAULT_SPEC;
 
 	/**
 	 * Small wrapper for axe-core#run that enables promises, default options and
@@ -125,6 +137,7 @@ function configureAxe(
 		);
 
 		const result = lastRun.then(async () => {
+			applySpec(spec);
 			const [element, restore] = mount(html);
 			try {
 				return await run(element, options);

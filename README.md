@@ -115,6 +115,27 @@ it("should demonstrate this matcher's usage", async () => {
 });
 ```
 
+### Configuration
+
+`configureAxe` returns an `axe` function with its own defaults. It does not
+change the default `axe` or any other instance, so export it and import it in
+your tests:
+
+```ts
+// test-utils/axe.ts
+import { configureAxe } from "@thumbsuck/vitest-axe";
+
+export const axe = configureAxe({
+	// axe-core run options
+	rules: { "image-alt": { enabled: false } },
+	// axe-core `configure` options, such as custom rules and checks
+	globalOptions: { rules: [{ id: "link-name", enabled: false }] },
+});
+```
+
+Using an instance with `globalOptions` resets axe-core's configuration, so pass
+settings here rather than calling axe-core's own `configure`.
+
 <!-- prettier-ignore-start -->
 [vitest]: https://vitest.dev/
 [test setup file]: https://vitest.dev/config/#setupfiles
